@@ -1,0 +1,20 @@
+name: Unpack assets
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack audio assets
+        run: |
+          unzip -o stealth-assets.zip -d _unzipped
+          mkdir -p assets
+          if [ -d _unzipped/assets ]; then cp -r _unzipped/assets/. assets/; elif [ -d _unzipped/voice ] || [ -d _unzipped/sfx ]; then cp -r _unzipped/. assets/; else found=$(find _unzipped -type d -name assets | head -1); if [ -n "$found" ]; then cp -r "$found"/. assets/; else cp -r _unzipped/. assets/; fi; fi
+          rm -rf _unzipped stealth-assets.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add audio assets" || echo "nothing to commit"
+          git push
