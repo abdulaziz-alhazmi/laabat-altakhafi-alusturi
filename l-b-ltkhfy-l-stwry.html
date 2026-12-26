@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>لعبة التخفي الأسطورية</title>
+<style>
+:root{
+  --bg:#0b0f16; --panel:#141b28; --panel2:#1b2536; --ink:#f2f5fa; --muted:#a9b6c9;
+  --accent:#ffb020; --accent-ink:#1a1200; --danger:#ff5a4e; --good:#37d99a; --line:#2a3850;
+  --choice:#1e2a3f; --choice-hover:#28395a;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#e8edf5; --panel:#ffffff; --panel2:#f2f5fb; --ink:#101826; --muted:#4c5a70;
+    --accent:#b96e00; --accent-ink:#ffffff; --line:#c3cede; --choice:#eef2f9; --choice-hover:#dde7f5; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+main{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+.hero{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:18px;padding:20px 18px 14px;margin-bottom:14px}
+.hero .moon{font-size:2rem;line-height:1}
+h1{font-size:1.9rem;margin:.25em 0 .1em;line-height:1.3}
+.sub{color:var(--muted);margin:0 0 6px}
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.hud span{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:4px 14px;font-weight:700;font-size:.95rem}
+.hud .hp{color:var(--good)} .hud .al{color:var(--danger)} .hud .st{color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{font-size:1.45rem;margin:0 0 8px;line-height:1.4}
+h2:focus{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.result{background:var(--panel2);border:1px solid var(--accent);border-radius:12px;
+  padding:10px 14px;margin:0 0 12px;font-weight:700}
+.scene{font-size:1.12rem;margin:0 0 12px}
+.dialogue{margin:0 0 6px;padding:0;list-style:none}
+.dialogue li{margin:0 0 8px;padding:8px 12px;background:var(--panel2);border-radius:12px}
+.dialogue b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.controls button{min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.controls button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.choices{display:grid;gap:10px;margin-top:6px}
+.choice{display:flex;gap:12px;align-items:flex-start;text-align:right;width:100%;
+  min-height:56px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--choice);color:var(--ink);font:inherit;cursor:pointer}
+.choice:hover,.choice:focus{background:var(--choice-hover);outline:2px solid var(--accent)}
+.choice:disabled{opacity:.55;cursor:wait}
+.num{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--accent);
+  color:var(--accent-ink);font-weight:900;display:grid;place-items:center;font-size:1.05rem}
+.choice .lab{font-weight:800;font-size:1.08rem;display:block}
+.choice .hint{color:var(--muted);font-size:.95rem;display:block}
+.tag{font-size:.8rem;font-weight:800;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-inline-start:6px;color:var(--muted)}
+.tag.stealth{color:var(--good)} .tag.action{color:var(--danger)}
+.note{color:var(--muted);font-size:.95rem;margin-top:14px}
+.announce{background:var(--panel);border:2px solid var(--accent);border-radius:18px;padding:18px;margin-bottom:14px}
+.announce h2{color:var(--accent)}
+.announce .ad{font-size:1.15rem;font-weight:700;margin:0 0 10px}
+.announce p{margin:0 0 10px}
+.announce h3{font-size:1.2rem;margin:16px 0 6px}
+.announce ul{margin:0 0 6px;padding-inline-start:22px}
+.copyBtn{min-height:48px;padding:10px 20px;border-radius:999px;border:1px solid var(--accent);
+  background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:900;cursor:pointer;margin-top:8px}
+.copyBtn:focus{outline:3px solid var(--ink);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="moon" aria-hidden="true">🌙</div>
+    <h1>لعبة التخفي الأسطورية</h1>
+    <p class="sub">قصة قتل وتخفي وأكشن: سيف الظل يدخل ميناء العقرب وحده، بأصوات رجال وسيارات ودوريات. اختر برقم، وامشِ على طريقتك: ظل صامت، أو نار مكشوفة.</p>
+    <div class="hud" aria-label="حالة البطل">
+      <span class="hp" id="hudHp">الصحة ١٠٠</span>
+      <span class="al" id="hudAl">الإنذار ٠</span>
+      <span class="st" id="hudSt">نقاط التخفي ٠</span>
+      <span id="hudCh">القائمة</span>
+    </div>
+  </section>
+
+  <section class="announce" aria-labelledby="adTitle">
+    <h2 id="adTitle">إعلان اللعبة</h2>
+    <div id="adText">
+      <p class="ad">مفاجأة وصلت يا شباب! لعبة التخفي الأسطورية صارت جاهزة.</p>
+      <p>سيف الظل يتسلل وحده إلى ميناء العقرب في ليلة ما فيها قمر، ينتقم لأخيه ويواجه عصابة كاملة: حراس ودوريات وسيارات وهليكوبتر، بأصوات رجال واقعية ومؤثرات سلاح وسيارات.</p>
+      <p>العب على طريقتك: تخفي صامت مثل الظل ما أحد يسمع خطواتك، أو أكشن مكشوف بالنار والانفجارات والمطاردات. كل قرار يغيّر صحتك وإنذار الحراس ونقاط تخفيك، والنهاية تتغير حسب أسلوبك: نهاية أسطورة التخفي، أو نهاية نار الميناء.</p>
+      <p>ابدأ من القائمة تحت: الخيار ١ تجربة الصوت، والخيار ٢ بدء القصة من أولها. الخيارات مرقمة وتناسب الناطق، وآخر خيار دائمًا هو الرجوع.</p>
+    </div>
+    <button type="button" class="copyBtn" id="copyAdBtn">انسخ نص الإعلان</button>
+    <p class="note" id="copyNote" role="status"></p>
+
+    <h3>قصة اللعبة</h3>
+    <p>في ليلة ما فيها قمر، وصل سيف الظل إلى ميناء العقرب. أخوه انقتل على يد العقرب، زعيم العصابة المختبئ في مكتبه فوق المستودع، وحوله حراس خشنو الصوت وسيارات سوداء ودوريات تلف الميناء.</p>
+    <p>سيف ما جاء يصرخ ولا يهدد، جاء يحاسب. رفيقه راشد معه على اللاسلكي يراقب البوابات والدوريات ويحذره خطوة بخطوة. من البوابة إلى الساحة، ومن السطح إلى داخل المستودع بين السيارات، كل مشهد فيه اختيار: تزحف تحت السيارات وتخدع الحراس بصمت، أو تشتبك بالمسدس وتفجر الأبواب وتشعل الميناء كله.</p>
+    <p>في المكتب تنتظرك ملفات العصابة كلها، ووجهًا لوجه مع العقرب ويده قريبة من زر الإنذار. تقضي عليه بصمت قبل ما يضغط الزر، أو تطلق النار قدام مكتبه، أو تخلّيه يعترف بجرائمه أولًا وراشد يسجل صوته باللاسلكي.</p>
+    <p>وبعد الحساب ما تنتهي الليلة: الإنذار يشتغل، والحراس يقفلون البوابات، وتهرب بالسيارة السوداء من الكراج والدوريات والهليكوبتر وراك. تختبئ في النفق وتختفي مثل الظل، أو تكسر حاجز الشرطة وتطير على الطريق السريع قدام الكل.</p>
+    <ul>
+      <li>سيف الظل: بطل هادئ ضخم الصوت، دخل ظل ويبغى يطلع ظل.</li>
+      <li>راشد: رفيقه على اللاسلكي، عيونه على الدوريات والبوابات.</li>
+      <li>العقرب: زعيم العصابة الذي قتل أخا سيف ويختبئ فوق المستودع.</li>
+      <li>الحراس: رجال العقرب يفتشون الميناء بأسلحتهم وكشافاتهم.</li>
+    </ul>
+    <p>إذا وصلت صحتك صفرًا ترجع من نقطة الحفظ وتكمل الحساب، فالظل ما يموت. جرّب الصوت أولًا، ثم ادخل الميناء وامشِ على طريقتك.</p>
+  </section>
+
+  <section class="card" aria-labelledby="sceneTitle">
+    <p class="result" id="resultBox" hidden></p>
+    <h2 id="sceneTitle" tabindex="-1"></h2>
+    <p class="scene" id="sceneText"></p>
+    <ul class="dialogue" id="dialogue"></ul>
+    <div class="controls">
+      <button type="button" class="primary" id="playBtn">▶ اسمع المشهد</button>
+      <button type="button" id="stopBtn">■ إيقاف الصوت</button>
+      <button type="button" id="muteBtn" aria-pressed="false">كتم الأصوات</button>
+    </div>
+    <p class="note" id="audioNote" role="status"></p>
+    <div class="choices" id="choices" role="group" aria-label="الخيارات المرقمة"></div>
+    <p class="note">تقدر تختار بالضغط على الخيار، أو برقمه من الكيبورد. آخر خيار دائمًا هو الرجوع.</p>
+  </section>
+</main>
+<p class="sr" aria-live="polite" id="live"></p>
+
+<script>
+"use strict";
+var SFX="assets/sfx/", VOICE="assets/voice/";
+function s(f,dur,vol){return{src:SFX+f+".mp3",dur:dur||3,vol:vol==null?0.9:vol};}
+function v(f){return{src:VOICE+f+".mp3",dur:0,vol:1};}
+
+var NODES={
+menu:{ch:"القائمة",title:"القائمة الرئيسية",
+ text:"أهلًا بك في ميناء العقرب. جرّب الصوت أولًا، ثم ابدأ القصة. كل مشهد له حوارات رجال ومؤثرات سيارات وسلاح، وكل قرار يغيّر صحتك وإنذار الحراس ونقاط تخفيك.",
+ dlg:[],cues:[],
+ choices:[
+  {label:"تجربة الصوت",hint:"صوت البطل، وسيارة، ومسدس",to:"test"},
+  {label:"ابدأ القصة من أولها",hint:"ليلة الانتقام في الميناء",to:"intro",reset:true},
+  {label:"كيف ألعب؟",hint:"شرح سريع قبل ما تبدأ",to:"help"},
+  {label:"شخصيات القصة",hint:"سيف وراشد والعقرب والحراس",to:"cast"}
+ ]},
+test:{ch:"تجربة الصوت",title:"تجربة الصوت",
+ text:"بتسمع صوت سيف الظل، ثم تشغيل سيارة واقعي، ثم إطلاق مسدس. إذا سمعتها واضحة، فأنت جاهز.",
+ dlg:[["سيف الظل","أنا سيف الظل. الليلة ما أحد بيسمع خطواتي، ولا أحد بيوقفني."]],
+ cues:[v("test_hero"),s("car_start",4),s("pistol",2.2)],
+ choices:[
+  {label:"ابدأ القصة",hint:"ادخل الميناء الليلة",to:"intro",reset:true},
+  {label:"أعد تجربة الصوت",hint:"اسمعها مرة ثانية",to:"test"}
+ ]},
+help:{ch:"طريقة اللعب",title:"كيف تلعب؟",
+ text:"كل مشهد يشتغل صوته بنفسه: مؤثرات ثم حوارات الرجال. بعدها اختر رقمًا. خيارات التخفي ترفع نقاط تخفيك وتبقي الإنذار هادئًا، وخيارات الأكشن أسرع لكنها ترفع الإنذار وتنقص صحتك أحيانًا. إذا وصلت صحتك صفرًا، ترجع من نقطة الحفظ. النهاية تتغير حسب أسلوبك.",
+ dlg:[],cues:[s("radio_real",2.5,0.6)],
+ choices:[{label:"ابدأ القصة",hint:"بالتوفيق يا ظل",to:"intro",reset:true}]},
+cast:{ch:"الشخصيات",title:"شخصيات القصة",
+ text:"سيف الظل: بطل هادئ ضخم الصوت، جاء ينتقم لأخيه. راشد: رفيقه على اللاسلكي يراقب الطرق والدوريات. العقرب: زعيم العصابة المختبئ في مكتبه فوق المستودع. الحراس: رجال العقرب، أصواتهم خشنة وهم يفتشون الميناء.",
+ dlg:[["راشد باللاسلكي","أنا معك يا سيف، عيوني على الدوريات والبوابات."]],
+ cues:[s("radio_real",2,0.5),v("rashid_radio")],
+ choices:[{label:"ابدأ القصة",hint:"ليلة الانتقام",to:"intro",reset:true}]},
+
+intro:{ch:"الفصل الأول: الميناء",title:"ليلة ما فيها قمر",
+ text:"سيارة تمر بعيدًا على طريق الميناء، وسيف الظل واقف بين الصناديق ينظر إلى مستودع العقرب. البوابة قدامك، ودورية تقرب.",
+ dlg:[["الراوي","في ليلة ما فيها قمر، وصل سيف الظل إلى ميناء العقرب. الرجل الذي قتل أخاه يختبئ داخل المستودع، وحوله حراس وسيارات ودوريات."],
+      ["سيف الظل","أخوي ما مات عبث. الليلة أخلص الحساب، وأطلع مثل ما دخلت: ظل ما له صوت."]],
+ cues:[s("car_pass",4,0.7),v("narr_intro"),v("hero_intro")],
+ choices:[
+  {label:"تسلل من البوابة ورا الصناديق",hint:"تخفي كامل، بلا صوت",to:"gate",tag:"stealth",fx:{s:10}},
+  {label:"ادخل بسيارتك وكسّر الحاجز",hint:"أكشن من أول ثانية",to:"gate",tag:"action",fx:{a:35,h:-5},
+   cues:[s("car_rev",3),s("crash",2.5)],result:"دعست وكسرت الحاجز! الحراس صحوا، لكنك دخلت بسرعة."}
+ ]},
+gate:{ch:"الفصل الأول: البوابة",title:"الدورية عند البوابة",
+ text:"أضواء سيارة الدورية تمسح الصناديق، وحارس يقرب وهو يصرخ. راشد يحذرك باللاسلكي.",
+ dlg:[["راشد باللاسلكي","سيف، أنا راشد معك باللاسلكي. سيارة الدورية تقرب من البوابة، اختبئ ورا الصناديق ولا تتحرك."],
+      ["الحارس","مين هناك؟ أنا سمعت صوت. افتح الكشاف وفتش ورا الصناديق، بسرعة!"],
+      ["سيف الظل","قرب أكثر... خطوة وحدة، وينتهي كل شيء بهدوء."]],
+ cues:[s("patrol",4,0.8),s("radio_real",1.8,0.5),v("rashid_radio"),v("guard_gate"),v("hero_gate")],
+ choices:[
+  {label:"اختبئ ولا تتنفس حتى تمر الدورية",hint:"صبر الظلال",to:"yard",tag:"stealth",fx:{s:15},
+   cues:[s("car_pass",4,0.8)],result:"مرت الدورية وما شافتك. الطريق للساحة مفتوح."},
+  {label:"اطرح الحارس بصمت من وراه",hint:"قتل صامت بلا إنذار",to:"yard",tag:"stealth",fx:{s:10},
+   cues:[s("steps",2,0.5)],result:"سقط الحارس بلا صوت. أخذت مكانه في الظل وكملت."},
+  {label:"اطلق النار على كشاف الدورية واهرب",hint:"أكشن وإنذار عالٍ",to:"yard",tag:"action",fx:{a:30,h:-10},
+   cues:[s("pistol",2.2),s("car_skid",1.6)],result:"انطفأ الكشاف وصرخ الحراس، لكنك اختفيت بين الصناديق."}
+ ]},
+yard:{ch:"الفصل الثاني: الساحة",title:"ساحة المستودع",
+ text:"الحراس يتكلمون قرب سياراتهم، وباب المستودع الرئيسي مقفل بقفل ضخم. العقرب فوق في المكتب.",
+ dlg:[["الحارس","العقرب فوق في المكتب، وما يبغى أحد يزعجه. اللي يقرب من المستودع، يتحمل اللي يجيه."],
+      ["راشد باللاسلكي","سمعتهم يا سيف؟ الباب الرئيسي مقفل. عندك السطح، أو مفتاح الحارس، أو باب جانبي ضعيف."]],
+ cues:[s("steps",3,0.5),v("guard_yard"),s("radio_real",1.5,0.5),v("rashid_yard")],
+ choices:[
+  {label:"اصعد أنبوب الماء إلى السطح",hint:"طريق الظلال فوق",to:"roof",tag:"stealth",fx:{s:15},
+   result:"تسلقت بصمت. الميناء كله تحتك، وما أحد رفع رأسه."},
+  {label:"اسرق المفتاح من حارس نائم في سيارته",hint:"خطر لو صحى",to:"inside",tag:"stealth",fx:{s:10},
+   cues:[s("car_door",0.6,0.5)],result:"فتحت باب سيارته بشويش، وأخذت المفتاح من جيبه وهو نائم."},
+  {label:"فجّر الباب الجانبي وادخل بقوة",hint:"انفجار يصحي الميناء",to:"inside",tag:"action",fx:{a:40,h:-10},
+   cues:[s("explosion",3.5)],result:"انفجر الباب وتطاير الحديد! دخلت وسط الدخان والصراخ."}
+ ]},
+roof:{ch:"الفصل الثاني: السطح",title:"فوق المستودع",
+ text:"خطواتك خفيفة على صفيح السطح، وتحتك فتحة تهوية تطل على السيارات والحراس داخل المستودع.",
+ dlg:[["سيف الظل","السطح طريقي. فوق، ما أحد يشوف الظل وهو يتحرك."]],
+ cues:[s("steps",3,0.45),v("hero_roof")],
+ choices:[
+  {label:"انزل من فتحة التهوية ورا الحراس",hint:"نزول صامت",to:"inside",tag:"stealth",fx:{s:15},
+   result:"نزلت مثل الهواء، وصارت ظهور الحراس قدامك."},
+  {label:"اقفز على سقف سيارة داخل المستودع",hint:"دخول جريء وصوته عالٍ",to:"inside",tag:"action",fx:{a:20,h:-5},
+   cues:[s("crash",2)],result:"هبطت على سقف السيارة وانبعج الحديد، والحراس التفتوا مذعورين."}
+ ]},
+inside:{ch:"الفصل الثالث: داخل المستودع",title:"بين السيارات والحراس",
+ text:"صف سيارات سوداء، وحارسان يفتشان بينها بأسلحتهم. درج المكتب في آخر المستودع، والعقرب فوق.",
+ dlg:[["الحارس","سمعت؟ فيه شيء يتحرك بين السيارات. روح شوف، وأنا أغطيك من هنا."],
+      ["سيف الظل","اثنين قدامي، والمكتب فوقهم. لو تحركت غلط، الميناء كله بيصحى."]],
+ cues:[s("cock",0.9,0.8),v("guard_inside"),v("hero_inside")],
+ choices:[
+  {label:"ازحف تحت السيارات حتى الدرج",hint:"تخفي بطيء وآمن",to:"office",tag:"stealth",fx:{s:15},
+   cues:[s("steps",2.5,0.35)],result:"مررت تحت سياراتهم وهم فوقك يتكلمون، ووصلت الدرج."},
+  {label:"ارمِ علبة بعيدًا لتشتت الحراس",hint:"خدعة الظلال",to:"office",tag:"stealth",fx:{s:10},
+   cues:[s("crash",1.5,0.6)],result:"ركض الحراس ورا الصوت، وفتح لك الطريق للدرج."},
+  {label:"اشتبك معهم بالمسدس",hint:"قتال مكشوف",to:"office",tag:"action",fx:{a:35,h:-20},
+   cues:[s("pistol",2.5),s("machinegun",2)],result:"تبادلت النار بين السيارات وسقط الحارسان، لكن الإنذار صار قريبًا."},
+  {label:"شغّل سيارة وادعس نحو الدرج",hint:"مطاردة داخل المستودع",to:"office",tag:"action",fx:{a:30,h:-10},
+   cues:[s("car_start",3.5),s("car_rev",3),s("car_skid",1.6)],result:"صرخت الإطارات وتفرق الحراس، ونزلت عند الدرج والسيارة تدخن."}
+ ]},
+office:{ch:"الفصل الثالث: المكتب",title:"باب مكتب العقرب",
+ text:"وصلت ممر المكتب. ملفات العصابة على الطاولة برا، وباب العقرب قدامك. تسمع صوته يتكلم بالهاتف.",
+ dlg:[["راشد باللاسلكي","وصلت قريب يا بطل. العقرب داخل المكتب، ومعه ملفات العصابة كلها. خذ الملفات قبل ما تواجهه."]],
+ cues:[s("radio_real",1.5,0.5),v("rashid_office"),s("steps",2,0.4)],
+ choices:[
+  {label:"خذ الملفات بهدوء ثم ادخل عليه",hint:"دليل يدين العصابة كلها",to:"face",tag:"stealth",fx:{s:10},
+   result:"الملفات صارت معك. الآن وجهًا لوجه مع العقرب."},
+  {label:"اكسر باب المكتب بقدمك",hint:"دخول يرعب العقرب",to:"face",tag:"action",fx:{a:20},
+   cues:[s("crash",2)],result:"تحطم الباب، وقام العقرب من كرسيه مذعورًا."}
+ ]},
+face:{ch:"الفصل الرابع: المواجهة",title:"وجهًا لوجه مع العقرب",
+ text:"العقرب واقف ورا مكتبه، يده تقرب من زر الإنذار ومسدسه على الطاولة. لحظة الحساب وصلت.",
+ dlg:[["العقرب","من أنت؟ كيف وصلت إلى هنا؟ حراسي برا، والدوريات حول الميناء كله!"],
+      ["سيف الظل","أنا أخو الرجل الذي قتلته يا عقرب. جئتك بنفسي، وما جبت معي إلا الحساب."],
+      ["العقرب","تظن أنك تقدر تطلع من هنا حي؟ اضغط الزر، وكل رجالي بيكونون فوق رأسك!"]],
+ cues:[v("villain1"),v("hero_face"),v("villain2"),s("cock",0.9,0.7)],
+ choices:[
+  {label:"اقضِ عليه بصمت قبل ما يضغط الزر",hint:"قتلة الظل الأسطورية",to:"kill",tag:"stealth",fx:{s:20},
+   result:"تحركت أسرع من يده. انتهى العقرب بلا صوت، والإنذار ما اشتغل بعد."},
+  {label:"اطلق النار عليه قدام مكتبه",hint:"انتقام مكشوف",to:"kill",tag:"action",fx:{a:40},
+   cues:[s("pistol",2.5)],result:"دوّى المسدس في المكتب وسقط العقرب. الحراس سمعوا كل شيء."},
+  {label:"خلّه يعترف أولًا ثم اخلص الحساب",hint:"اعترافه مسجل باللاسلكي",to:"kill",tag:"stealth",fx:{s:10,a:15},
+   cues:[s("radio_real",2,0.6)],result:"اعترف بكل جرائمه وراشد سجل صوته، ثم انتهى زمنه."}
+ ]},
+kill:{ch:"الفصل الرابع: الحساب",title:"انتهى زمن العقرب",
+ text:"العقرب سقط، والميناء بدأ يصحى. خطوات الحراس تقرب من الدرج، وراشد يصرخ باللاسلكي.",
+ dlg:[["سيف الظل","انتهى زمنك يا عقرب. هذا حق أخوي، وحق كل واحد ظلمته."],
+      ["راشد باللاسلكي","سيف! الإنذار اشتغل والحراس يركضون. انزل للكراج، فيه سيارة سوداء جاهزة، اهرب الآن!"]],
+ cues:[v("hero_kill"),s("siren",3.5,0.7),s("radio_real",1.5,0.5),v("rashid_escape")],
+ choices:[
+  {label:"انزل من نافذة المكتب إلى الكراج",hint:"هروب الظلال",to:"garage",tag:"stealth",fx:{s:10},
+   cues:[s("steps",2,0.5)],result:"تعلقت بالأنبوب ونزلت في ظل الكراج قبل ما يوصل الحراس."},
+  {label:"انزل الدرج واشتبك مع الحراس",hint:"قتال على الدرج",to:"alarm",tag:"action",fx:{a:20,h:-15},
+   cues:[s("machinegun",2),s("pistol",2)],result:"نزلت وسط النار وفتحت طريقك بالقوة."}
+ ]},
+alarm:{ch:"الفصل الخامس: الهروب",title:"الميناء كله يطاردك",
+ text:"الحراس يقفلون البوابات ويصرخون، والدوريات تقرب بصافراتها. الكراج قدامك والسيارة السوداء تنتظرك.",
+ dlg:[["الحارس","الإنذار! العقرب انقتل! اقفلوا البوابات، لا تخلونه يطلع من الميناء!"]],
+ cues:[s("siren",4,0.8),v("guard_alarm"),s("run_steps",3,0.7)],
+ choices:[
+  {label:"اركض للكراج واختبئ بين السيارات",hint:"اختفِ ثم اهرب",to:"garage",tag:"stealth",fx:{s:10},
+   cues:[s("run_steps",3,0.6)],result:"ضاع أثرك بين السيارات، ووصلت السيارة السوداء."},
+  {label:"فجّر خزان وقود لتشغلهم عنك",hint:"انفجار ضخم",to:"garage",tag:"action",fx:{a:25,h:-10},
+   cues:[s("explosion",4)],result:"انفجر الخزان واشتعلت الساحة، وكل الحراس ركضوا للنار."}
+ ]},
+garage:{ch:"الفصل الخامس: الكراج",title:"السيارة السوداء",
+ text:"فتحت باب السيارة السوداء وشغلت المحرك. صوتها يهز الكراج، وبوابة الميناء بدأت تنقفل قدامك.",
+ dlg:[["سيف الظل","امسكوا بي إن قدرتم. السيارة جاهزة، والطريق قدامي مفتوح."]],
+ cues:[s("car_door",0.6),s("car_start",4),v("hero_car")],
+ choices:[
+  {label:"ادعس واكسر بوابة الميناء",hint:"خروج بالقوة",to:"chase",tag:"action",fx:{a:20,h:-5},
+   cues:[s("car_rev",3),s("crash",2.5)],result:"حطمت البوابة وطلعت للطريق، والدوريات وراك."},
+  {label:"اطفئ الأنوار وتسلل من بوابة الشاحنات",hint:"خروج صامت",to:"chase",tag:"stealth",fx:{s:15},
+   cues:[s("car_pass",4,0.6)],result:"مررت بلا أنوار ورا شاحنة، وما انتبه لك أحد إلا متأخرًا."}
+ ]},
+chase:{ch:"الفصل السادس: المطاردة",title:"دوريات وهليكوبتر",
+ text:"صافرات الدوريات وراك، وهليكوبتر فوقك بكشافها. راشد يرشدك باللاسلكي وقلبك يدق مع صوت المحرك.",
+ dlg:[["راشد باللاسلكي","وراك دوريتان وهليكوبتر يا سيف! عندك النفق على اليمين، أو ادعس واكسر الحاجز قدامك!"]],
+ cues:[s("siren",4,0.8),s("helicopter",4,0.7),s("radio_real",1.5,0.5),v("rashid_chase")],
+ choices:[
+  {label:"ادخل النفق واطفئ الأنوار واختبئ",hint:"خدعة أخيرة",to:"@end",tag:"stealth",fx:{s:15},
+   cues:[s("car_pass",4,0.8),s("car_skid",1.6)],result:"دخلت النفق واختفيت في عتمته، ومرت الدوريات فوقك."},
+  {label:"اكسر حاجز الشرطة وادعس للطريق السريع",hint:"هروب أسطوري مكشوف",to:"@end",tag:"action",fx:{a:25,h:-15},
+   cues:[s("car_rev",3.5),s("crash",2.5),s("car_horn",1.8)],result:"حطمت الحاجز بين الدوريات وطرت على الطريق السريع."},
+  {label:"انحرف فجأة في زقاق ضيق ودرّفت",hint:"مهارة سائق ظل",to:"@end",tag:"stealth",fx:{s:10,h:-5},
+   cues:[s("car_skid",1.6),s("car_rev",3)],result:"انزلقت السيارة في الزقاق وضاعت الدوريات وراك."}
+ ]},
+end_stealth:{ch:"النهاية",title:"نهاية أسطورة التخفي",
+ text:"طلع الفجر على الميناء، والشرطة وجدت ملفات العصابة واعتراف العقرب، لكن ما أحد شاف وجه سيف. صارت قصته تنحكى همسًا: ظل دخل، وحاسب، واختفى.",
+ dlg:[["سيف الظل","دخلت ظل، وطلعت ظل. ما أحد عرف وجهي، وبكرة بيحكون عن أسطورة التخفي."],
+      ["راشد باللاسلكي","نجوت يا سيف! العصابة انتهت، والملفات وصلت للشرطة. أنت فعلا أسطورة."]],
+ cues:[s("car_pass",4,0.5),v("hero_end_stealth"),v("rashid_win")],
+ choices:[
+  {label:"العب من جديد بأسلوب الأكشن",hint:"جرّب طريق النار",to:"intro",reset:true},
+  {label:"ارجع للقائمة الرئيسية",hint:"نهاية القصة",to:"menu"}
+ ]},
+end_action:{ch:"النهاية",title:"نهاية نار الميناء",
+ text:"احترقت ساحة الميناء وانهارت عصابة العقرب، وكل المدينة سمعت باسم سيف الظل. طلع من وسط النار حيًا، وصارت مطاردته أسطورة تنحكى بصوت عالٍ.",
+ dlg:[["سيف الظل","سمع الميناء كله اسمي الليلة. العقرب انتهى، وأنا طلعت من وسط النار حي."],
+      ["راشد باللاسلكي","نجوت يا سيف! العصابة انتهت، والملفات وصلت للشرطة. أنت فعلا أسطورة."]],
+ cues:[s("explosion",3,0.6),s("car_rev",3,0.7),v("hero_end_action"),v("rashid_win")],
+ choices:[
+  {label:"العب من جديد بأسلوب التخفي",hint:"جرّب طريق الظل",to:"intro",reset:true},
+  {label:"ارجع للقائمة الرئيسية",hint:"نهاية القصة",to:"menu"}
+ ]},
+death:{ch:"سقط الظل",title:"طاحت خطوات الظل",
+ text:"أصابتك النار وسقطت بين السيارات، لكن القصة ما تنتهي هنا. ارجع من نقطة الحفظ وكمل الحساب.",
+ dlg:[["سيف الظل","طاحت خطواتي... لكن الظل ما يموت. أرجع من جديد، وأكمل الحساب."]],
+ cues:[s("pistol",2),v("hero_death")],
+ choices:[
+  {label:"ارجع من نقطة الحفظ بصحة كاملة",hint:"آخر مشهد قبل السقوط",to:"@checkpoint"},
+  {label:"ابدأ القصة من أولها",hint:"ليلة جديدة",to:"intro",reset:true}
+ ]}
+};
+
+var state={node:"menu",hp:100,al:0,st:0,muted:false,history:[],checkpoint:"intro"};
+var audio=new Audio(); audio.preload="auto";
+var queue=[],playing=false,busy=false,capTimer=null,playToken=0;
+
+function arNum(n){return String(n).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});}
+function $(id){return document.getElementById(id);}
+function clamp(){state.hp=Math.max(0,Math.min(100,state.hp));state.al=Math.max(0,Math.min(100,state.al));state.st=Math.max(0,state.st);}
+function hud(node){
+  clamp();
+  $("hudHp").textContent="الصحة "+arNum(state.hp);
+  $("hudAl").textContent="الإنذار "+arNum(state.al);
+  $("hudSt").textContent="نقاط التخفي "+arNum(state.st);
+  $("hudCh").textContent=node.ch||"";
+}
+function stopAudio(){
+  playToken++;queue=[];playing=false;
+  if(capTimer){clearTimeout(capTimer);capTimer=null;}
+  try{audio.pause();audio.removeAttribute("src");audio.load();}catch(e){}
+  $("audioNote").textContent="";
+}
+function playQueue(cues){
+  stopAudio();
+  if(state.muted||!cues||!cues.length)return;
+  queue=cues.slice();playing=true;
+  var token=playToken;
+  function next(){
+    if(token!==playToken)return;
+    var cue=queue.shift();
+    if(!cue){playing=false;$("audioNote").textContent="انتهى صوت المشهد. اختر رقمك.";return;}
+    audio.src=cue.src;audio.volume=cue.vol;
+    var advanced=false;
+    function advance(){if(advanced||token!==playToken)return;advanced=true;
+      if(capTimer){clearTimeout(capTimer);capTimer=null;}next();}
+    audio.onended=advance;
+    audio.onerror=function(){advance();};
+    var p=audio.play();
+    if(p&&p.catch)p.catch(function(){
+      $("audioNote").textContent="المتصفح منع الصوت. اضغط زر اسمع المشهد.";
+      playing=false;
+    });
+    if(cue.dur>0)capTimer=setTimeout(function(){try{audio.pause();}catch(e){}advance();},cue.dur*1000);
+  }
+  next();
+}
+function snapshot(){return{node:state.node,hp:state.hp,al:state.al,st:state.st,checkpoint:state.checkpoint};}
+function render(id,result,extraCues,focusIt){
+  var node=NODES[id];if(!node)return;
+  state.node=id;busy=false;
+  if(id!=="menu"&&id!=="death"&&id!=="test"&&id!=="help"&&id!=="cast")state.checkpoint=id;
+  hud(node);
+  var rb=$("resultBox");
+  if(result){rb.textContent=result;rb.hidden=false;}else{rb.hidden=true;rb.textContent="";}
+  $("sceneTitle").textContent=node.title;
+  $("sceneText").textContent=node.text;
+  var dl=$("dialogue");dl.innerHTML="";
+  (node.dlg||[]).forEach(function(line){
+    var li=document.createElement("li");
+    var b=document.createElement("b");b.textContent=line[0]+": ";
+    li.appendChild(b);li.appendChild(document.createTextNode(line[1]));
+    dl.appendChild(li);
+  });
+  var box=$("choices");box.innerHTML="";
+  var list=(node.choices||[]).slice();
+  if(state.history.length&&id!=="menu")list.push({label:"رجوع",hint:"ارجع للمشهد اللي قبله",back:true});
+  list.forEach(function(c,i){
+    var btn=document.createElement("button");btn.type="button";btn.className="choice";
+    btn.setAttribute("aria-label","الخيار "+(i+1)+": "+c.label+". "+(c.hint||""));
+    var num=document.createElement("span");num.className="num";num.textContent=arNum(i+1);
+    var wrap=document.createElement("span");
+    var lab=document.createElement("span");lab.className="lab";lab.textContent=c.label;
+    if(c.tag){var t=document.createElement("span");t.className="tag "+c.tag;
+      t.textContent=c.tag==="stealth"?"تخفي":"أكشن";lab.appendChild(t);}
+    var hint=document.createElement("span");hint.className="hint";hint.textContent=c.hint||"";
+    wrap.appendChild(lab);wrap.appendChild(hint);
+    btn.appendChild(num);btn.appendChild(wrap);
+    btn.addEventListener("click",function(){choose(c);});
+    box.appendChild(btn);
+  });
+  $("live").textContent=node.title+". "+list.length+" خيارات.";
+  var cues=(extraCues||[]).concat(node.cues||[]);
+  if(cues.length&&!state.muted)playQueue(cues);else stopAudio();
+  if(focusIt!==false)$("sceneTitle").focus({preventScroll:false});
+}
+function choose(c){
+  if(busy)return;busy=true;
+  document.querySelectorAll(".choice").forEach(function(b){b.disabled=true;});
+  if(c.back){
+    var prev=state.history.pop();
+    if(prev){state.hp=prev.hp;state.al=prev.al;state.st=prev.st;state.checkpoint=prev.checkpoint;
+      render(prev.node,"رجعت للمشهد اللي قبله.");}
+    else busy=false;
+    return;
+  }
+  state.history.push(snapshot());
+  if(c.reset){state.hp=100;state.al=0;state.st=0;state.history=[];state.checkpoint="intro";}
+  if(c.fx){state.hp+=c.fx.h||0;state.al+=c.fx.a||0;state.st+=c.fx.s||0;}
+  clamp();
+  var to=c.to;
+  if(state.hp<=0)to="death";
+  else if(to==="@end")to=(state.st>=45&&state.al<75)?"end_stealth":"end_action";
+  else if(to==="@checkpoint"){to=state.checkpoint;state.hp=100;state.al=Math.max(0,state.al-20);}
+  render(to,c.result||"",c.cues||[]);
+}
+$("playBtn").addEventListener("click",function(){
+  state.muted=false;$("muteBtn").textContent="كتم الأصوات";$("muteBtn").setAttribute("aria-pressed","false");
+  playQueue(NODES[state.node].cues||[]);
+});
+$("stopBtn").addEventListener("click",stopAudio);
+$("muteBtn").addEventListener("click",function(){
+  state.muted=!state.muted;
+  this.textContent=state.muted?"تشغيل الأصوات":"كتم الأصوات";
+  this.setAttribute("aria-pressed",String(state.muted));
+  if(state.muted)stopAudio();
+});
+document.addEventListener("keydown",function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var map={"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,
+           "١":1,"٢":2,"٣":3,"٤":4,"٥":5,"٦":6,"٧":7,"٨":8,"٩":9};
+  var n=map[e.key];if(!n)return;
+  var btns=document.querySelectorAll(".choice");
+  if(btns[n-1]&&!btns[n-1].disabled)btns[n-1].click();
+});
+$("copyAdBtn").addEventListener("click",function(){
+  var text="مفاجأة وصلت يا شباب! لعبة التخفي الأسطورية صارت جاهزة.\n"+
+    "سيف الظل يتسلل وحده إلى ميناء العقرب في ليلة ما فيها قمر، ينتقم لأخيه ويواجه عصابة كاملة: حراس ودوريات وسيارات وهليكوبتر، بأصوات رجال واقعية ومؤثرات سلاح وسيارات.\n"+
+    "العب على طريقتك: تخفي صامت مثل الظل، أو أكشن مكشوف بالنار والانفجارات والمطاردات. كل قرار يغيّر صحتك وإنذار الحراس ونقاط تخفيك، والنهاية تتغير حسب أسلوبك: نهاية أسطورة التخفي، أو نهاية نار الميناء.\n"+
+    "الخيار ١ تجربة الصوت، والخيار ٢ بدء القصة من أولها. الخيارات مرقمة وتناسب الناطق، وآخر خيار دائمًا هو الرجوع.";
+  function done(){$("copyNote").textContent="اننسخ الإعلان. الصقه في الجروب مع رابط اللعبة.";}
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}
+    catch(e){$("copyNote").textContent="ما قدرنا ننسخ تلقائيًا. حدّد نص الإعلان فوق وانسخه يدويًا.";}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done,fallback);
+  else fallback();
+});
+render("menu","",[],false);
+</script>
+</body>
+</html>
