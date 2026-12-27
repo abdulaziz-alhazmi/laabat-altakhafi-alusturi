@@ -118,7 +118,7 @@ h2:focus{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
     <div class="controls">
       <button type="button" class="primary" id="playBtn">▶ اسمع المشهد</button>
       <button type="button" id="stopBtn">■ إيقاف الصوت</button>
-      <button type="button" id="muteBtn" aria-pressed="false">كتم الأصوات</button>
+      <button type="button" id="muteBtn" aria-pressed="false">كتم الأصوات</button><button type="button" id="menuBtn">🏠 القائمة</button>
     </div>
     <p class="note" id="audioNote" role="status"></p>
     <div class="choices" id="choices" role="group" aria-label="الخيارات المرقمة"></div>
@@ -281,7 +281,7 @@ function playQueue(cues){
   next();
 }
 function snapshot(){return{node:state.node,hp:state.hp,al:state.al,st:state.st,checkpoint:state.checkpoint};}
-function save(){try{localStorage.setItem("stealth-save-v1",JSON.stringify({node:state.node,hp:state.hp,al:state.al,st:state.st,checkpoint:state.checkpoint,muted:state.muted,history:state.history.slice(-60)}));}catch(e){}}function render(id,result,extraCues,focusIt){
+function save(){try{localStorage.setItem("stealth-save-v1",JSON.stringify({node:(state.node==="menu"&&state.history.length?state.history[state.history.length-1].node:state.node),hp:state.hp,al:state.al,st:state.st,checkpoint:state.checkpoint,muted:state.muted,history:state.history.slice(-60)}));}catch(e){}}function render(id,result,extraCues,focusIt){
   var node=NODES[id];if(!node)return;
   state.node=id;busy=false;
   if(/^ch\d+$/.test(id))state.checkpoint=id;
@@ -299,7 +299,7 @@ function save(){try{localStorage.setItem("stealth-save-v1",JSON.stringify({node:
   });
   var box=$("choices");box.innerHTML="";
   var list=(node.choices||[]).slice();
-  if(state.history.length&&id!=="menu")list.push({label:"رجوع",hint:"ارجع للمشهد اللي قبله",back:true});
+  if(state.history.length)list.push({label:"رجوع",hint:"ارجع للمشهد اللي قبله",back:true});
   list.forEach(function(c,i){
     var btn=document.createElement("button");btn.type="button";btn.className="choice";
     btn.setAttribute("aria-label","الخيار "+(i+1)+": "+c.label+". "+(c.hint||""));
@@ -343,7 +343,7 @@ $("playBtn").addEventListener("click",function(){
   playQueue(NODES[state.node].cues||[]);
 });
 $("stopBtn").addEventListener("click",stopAudio);
-$("muteBtn").addEventListener("click",function(){
+$("menuBtn").addEventListener("click",function(){if(state.node!=="menu"){state.history.push(snapshot());render("menu","",[],true);}});$("muteBtn").addEventListener("click",function(){
   state.muted=!state.muted;
   this.textContent=state.muted?"تشغيل الأصوات":"كتم الأصوات";
   this.setAttribute("aria-pressed",String(state.muted));
