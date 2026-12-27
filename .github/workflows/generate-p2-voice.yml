@@ -1,0 +1,39 @@
+name: Generate part2 voice
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q gTTS
+      - run: |
+          python3 - <<'PY'
+          import re, os, time
+          from gtts import gTTS
+          html=open('index.html',encoding='utf-8').read()
+          block=re.search(r'var P2_CLIP=\{(.*?)\};',html,re.S).group(1)
+          pairs=re.findall(r'"([^"]+)":"(p2-[^"]+)"',block)
+          print('clips',len(pairs))
+          os.makedirs('assets/voice',exist_ok=True)
+          for text,clip in pairs:
+              path=f'assets/voice/{clip}.mp3'
+              if os.path.exists(path) and os.path.getsize(path)>1000:
+                  continue
+              for attempt in range(3):
+                  try:
+                      gTTS(text=text,lang='ar').save(path)
+                      break
+                  except Exception as e:
+                      print(clip,e); time.sleep(3)
+              print(clip,os.path.getsize(path) if os.path.exists(path) else 0)
+              time.sleep(0.5)
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add assets/voice
+          git diff --cached --quiet || git commit -m 'Add missing part2 voice assets'
+          git push
