@@ -473,10 +473,10 @@ function hud(node){
 function stopAudio(){
   playToken++;queue=[];playing=false;
   if(capTimer){clearTimeout(capTimer);capTimer=null;}
-  try{audio.pause();audio.removeAttribute("src");audio.load();}catch(e){}
+  try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}try{audio.pause();audio.removeAttribute("src");audio.load();}catch(e){}
   $("audioNote").textContent="";
 }
-function playQueue(cues){
+function clipText(src){var m=/([^/]+)\.mp3$/.exec(src||"");if(!m)return"";for(var t in P2_CLIP)if(P2_CLIP[t]===m[1])return t;return"";} function speakText(text,cue,done){if(!("speechSynthesis" in window)){done();return;}try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.lang="ar-SA";var vs=speechSynthesis.getVoices().filter(function(x){return/^ar/i.test(x.lang);});if(vs.length)u.voice=vs[0];u.pitch=/fahad/.test(cue.src)?0.6:/charon/.test(cue.src)?0.85:1.05;u.rate=0.95;var fin=false;function f(){if(fin)return;fin=true;done();}u.onend=f;u.onerror=f;speechSynthesis.speak(u);setTimeout(f,12000);}catch(e){done();}} function speakFallback(cue,done){var text=clipText(cue.src);if(!text){done();return;}if(!cue._fb){cue._fb=1;audio.src="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(text);var p=audio.play();if(p&&p.catch)p.catch(function(){if(cue._fb===1)speakFallback(cue,done);});return;}if(cue._fb===1){cue._fb=2;speakText(text,cue,done);return;}done();} function playQueue(cues){
   stopAudio();
   if(state.muted||!cues||!cues.length)return;
   queue=cues.slice();playing=true;
@@ -485,14 +485,14 @@ function playQueue(cues){
     if(token!==playToken)return;
     var cue=queue.shift();
     if(!cue){playing=false;$("audioNote").textContent="انتهى صوت المشهد. اختر رقمك.";return;}
-    audio.src=cue.src;audio.volume=cue.vol;
+    cue._fb=0;audio.src=cue.src;audio.volume=cue.vol;
     var advanced=false;
     function advance(){if(advanced||token!==playToken)return;advanced=true;
       if(capTimer){clearTimeout(capTimer);capTimer=null;}next();}
     audio.onended=advance;
-    audio.onerror=function(){advance();};
+    audio.onerror=function(){speakFallback(cue,advance);};
     var p=audio.play();
-    if(p&&p.catch)p.catch(function(){
+    if(p&&p.catch)p.catch(function(err){if(!err||err.name!=="NotAllowedError")return;
       $("audioNote").textContent="المتصفح منع الصوت. اضغط زر اسمع المشهد.";
       playing=false;
     });
