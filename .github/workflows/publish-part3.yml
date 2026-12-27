@@ -1,0 +1,89 @@
+name: Publish part3
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index and unpack assets3
+        run: |
+          set -e
+          ls -lh l-b-ltkhfy-l-stwry.html stealth-assets3.zip
+          if [ ! -f index-before-part3-backup.html ]; then cp index.html index-before-part3-backup.html; fi
+          mv -f l-b-ltkhfy-l-stwry.html index.html
+          rm -rf /tmp/unpack && mkdir -p /tmp/unpack assets
+          unzip -o stealth-assets3.zip -d /tmp/unpack
+          echo '--- zip contents ---'
+          find /tmp/unpack -type f | sort | head -n 300
+          python3 - <<'PY'
+          import os, shutil, pathlib
+          root=pathlib.Path('/tmp/unpack')
+          # unwrap single wrapper folders
+          while True:
+              entries=[p for p in root.iterdir() if p.name not in ('__MACOSX',)]
+              if len(entries)==1 and entries[0].is_dir() and entries[0].name!='assets':
+                  root=entries[0]
+              else:
+                  break
+          print('unpack root:', root)
+          count=0
+          for src in root.rglob('*'):
+              if not src.is_file(): continue
+              rel=src.relative_to(root)
+              if '__MACOSX' in rel.parts or rel.name=='.DS_Store': continue
+              if rel.parts and rel.parts[0]=='assets':
+                  dest=pathlib.Path(*rel.parts)
+              else:
+                  dest=pathlib.Path('assets')/rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src, dest)
+              count+=1
+              print(dest)
+          print('copied', count)
+          PY
+          rm -f stealth-assets3.zip
+          echo '--- assets tree (top) ---'
+          find assets -type f | sort | tail -n 100
+          echo "assets files total: $(find assets -type f | wc -l)"
+      - name: Verify referenced local files exist
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, urllib.parse
+          html=pathlib.Path('index.html').read_text(errors='ignore')
+          refs=set()
+          for m in re.finditer(r'''(?:assets|voice\w*|sfx|images?|audio|img)/[^\s\"'`<>\\)]+''', html):
+              refs.add(m.group(0))
+          for m in re.finditer(r'''(?:src|href)\s*=\s*[\"']([^\"']+)[\"']''', html):
+              u=m.group(1).strip()
+              if u and not u.startswith(('http://','https://','data:','#','mailto:','javascript:','//')):
+                  refs.add(u)
+          missing=[]; checked=0; dynamic=[]
+          for r in sorted(refs):
+              r=r.rstrip('.,;')
+              if '$' in r or '{' in r or '}' in r or '*' in r:
+                  dynamic.append(r); continue
+              p=urllib.parse.unquote(r.split('?')[0].split('#')[0]).lstrip('./').lstrip('/')
+              if not p: continue
+              checked+=1
+              if not pathlib.Path(p).exists():
+                  missing.append(p)
+          print(f'checked={checked} missing={len(missing)} dynamic={len(dynamic)}')
+          for d in dynamic[:50]: print('DYNAMIC', d)
+          for x in missing: print('MISSING', x)
+          pathlib.Path('/tmp/missing.txt').write_text('\n'.join(missing))
+          PY
+      - name: Commit published part3
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short | head -n 200
+          git diff --cached --quiet || git commit -m "Publish part3: replace index and unpack stealth-assets3"
+          git push
+      - name: Fail if any referenced file missing
+        run: |
+          if [ -s /tmp/missing.txt ]; then echo 'Missing referenced files:'; cat /tmp/missing.txt; exit 1; fi
+          echo 'All referenced local files exist - no missing assets'
