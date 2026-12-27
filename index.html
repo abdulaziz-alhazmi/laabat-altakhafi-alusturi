@@ -83,7 +83,7 @@ h2:focus{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
     </div>
   </section>
 
-  <section class="announce" aria-labelledby="adTitle">
+  <p style="margin:0 0 14px"><a class="copyBtn startLink" href="#game">🎮 ابدأ اللعب الآن — انزل للقائمة مباشرة</a></p><section class="announce" aria-labelledby="adTitle">
     <h2 id="adTitle">إعلان اللعبة</h2>
     <div id="adText">
       <p class="ad">مفاجأة وصلت يا شباب! لعبة التخفي الأسطورية كبرت وصارت خمسين فصلًا كاملًا.</p>
@@ -281,11 +281,11 @@ function playQueue(cues){
   next();
 }
 function snapshot(){return{node:state.node,hp:state.hp,al:state.al,st:state.st,checkpoint:state.checkpoint};}
-function render(id,result,extraCues,focusIt){
+function save(){try{localStorage.setItem("stealth-save-v1",JSON.stringify({node:state.node,hp:state.hp,al:state.al,st:state.st,checkpoint:state.checkpoint,muted:state.muted,history:state.history.slice(-60)}));}catch(e){}}function render(id,result,extraCues,focusIt){
   var node=NODES[id];if(!node)return;
   state.node=id;busy=false;
   if(/^ch\d+$/.test(id))state.checkpoint=id;
-  hud(node);
+  hud(node);save();
   var rb=$("resultBox");
   if(result){rb.textContent=result;rb.hidden=false;}else{rb.hidden=true;rb.textContent="";}
   $("sceneTitle").textContent=node.title;
@@ -374,7 +374,7 @@ $("copyAdBtn").addEventListener("click",function(){
     navigator.clipboard.writeText(text).then(done,fallback);
   else fallback();
 });
-(function(){var s=null;try{s=JSON.parse(localStorage.getItem("stealth-save-v1")||"null");}catch(e){}if(s&&NODES[s.node]&&s.node!=="menu"){state.node=s.node;state.hp=Math.max(0,Math.min(100,+s.hp||100));state.al=Math.max(0,Math.min(10,+s.al||0));state.st=Math.max(0,+s.st||0);state.checkpoint=NODES[s.checkpoint]?s.checkpoint:"ch1";state.muted=!!s.muted;history=Array.isArray(s.history)?s.history.filter(function(h){return NODES[h];}).slice(-60):[];var m=state.muted;state.muted=true;render(state.node,"رجعنا لك لمكان ما وقفت. اضغط «اسمع المشهد» لتشغيل الصوت.",[],false);state.muted=m;els.mute.textContent=m?"تشغيل الأصوات":"كتم الأصوات";save();if(!location.hash)location.hash="game";}else{if(s)state.muted=!!s.muted;els.mute.textContent=state.muted?"تشغيل الأصوات":"كتم الأصوات";render("menu","",[],false);}})();
+(function(){var s=null;try{s=JSON.parse(localStorage.getItem("stealth-save-v1")||"null");}catch(e){}if(s&&NODES[s.node]&&s.node!=="menu"){state.node=s.node;state.hp=Math.max(0,Math.min(100,+s.hp||100));state.al=Math.max(0,Math.min(10,+s.al||0));state.st=Math.max(0,+s.st||0);state.checkpoint=NODES[s.checkpoint]?s.checkpoint:"ch1";state.muted=!!s.muted;state.history=Array.isArray(s.history)?s.history.filter(function(h){return h&&NODES[h.node];}).slice(-60):[];var m=state.muted;state.muted=true;render(state.node,"رجعنا لك لمكان ما وقفت. اضغط «اسمع المشهد» لتشغيل الصوت.",[],false);state.muted=m;$("muteBtn").textContent=m?"تشغيل الأصوات":"كتم الأصوات";save();if(!location.hash)location.hash="game";}else{if(s)state.muted=!!s.muted;$("muteBtn").textContent=state.muted?"تشغيل الأصوات":"كتم الأصوات";render("menu","",[],false);}})();
 </script>
 </body>
 </html>
