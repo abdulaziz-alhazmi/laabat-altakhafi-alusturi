@@ -1,0 +1,43 @@
+name: Verify part3 no 404
+on:
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check index references and live Pages assets
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, urllib.request, urllib.parse, concurrent.futures, collections, sys
+          base='https://abdulaziz-alhazmi.github.io/laabat-altakhafi-alusturi/'
+          html=pathlib.Path('index.html').read_text(errors='ignore')
+          print('index bytes', len(html.encode()))
+          for d in sorted(pathlib.Path('assets').iterdir()):
+              print('assets dir', d, len(list(d.rglob('*.*'))))
+          names={p.name for p in pathlib.Path('.').rglob('*') if p.is_file()}
+          tokens=sorted(set(re.findall(r'[A-Za-z0-9_.-]+\.(?:mp3|wav|ogg|m4a|png|jpg|jpeg|webp|svg|gif|css|js)', html)))
+          missing_names=[t for t in tokens if t not in names]
+          print('filename tokens in index', len(tokens), 'missing basenames', len(missing_names))
+          for t in missing_names[:100]: print('MISSING-NAME', t)
+          frags=sorted(set(re.findall(r'assets/[^\s\"\'`<>\\)]+', html)))
+          print('assets fragments', frags[:50])
+          files=['index.html']+[str(p) for p in pathlib.Path('assets').rglob('*') if p.is_file()]
+          print('live files to check', len(files))
+          def check(f):
+              url=base+urllib.parse.quote(f)
+              req=urllib.request.Request(url, method='HEAD', headers={'User-Agent':'verify-part3'})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r: return f, r.status
+              except Exception as e:
+                  return f, getattr(e,'code',str(e))
+          bad=[]; codes=collections.Counter()
+          with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
+              for f,code in ex.map(check, files):
+                  codes[str(code)]+=1
+                  if code!=200: bad.append((f,code))
+          print('HTTP codes', dict(codes))
+          for f,code in bad[:100]: print('BAD', code, f)
+          if bad or missing_names: sys.exit(1)
+          print('NO 404: all live assets returned 200 and all named files exist')
+          PY
