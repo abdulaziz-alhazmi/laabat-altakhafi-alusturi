@@ -15,7 +15,7 @@ jobs:
           from gtts import gTTS
           html=open('index.html',encoding='utf-8').read()
           block=re.search(r'var P2_CLIP=\{(.*?)\};',html,re.S).group(1)
-          pairs=re.findall(r'"([^"]+)":"(p2-[^"]+)"',block)
+          pairs=re.findall(r'"([^"]+)"\s*:\s*"(p2-[^"]+)"',block); assert len(pairs)>=60, len(pairs)
           print('clips',len(pairs))
           os.makedirs('assets/voice',exist_ok=True)
           for text,clip in pairs:
