@@ -1,0 +1,31 @@
+name: Unpack stealth assets
+"on": workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack voice assets
+        run: |
+          set -e
+          rm -rf /tmp/unpack && mkdir -p /tmp/unpack
+          unzip -o stealth-assets.zip -d /tmp/unpack
+          find /tmp/unpack -type f | head -50
+          for d in voice voice2 sfx; do
+            src=$(find /tmp/unpack -type d -name "$d" | sort | head -1)
+            if [ -n "$src" ]; then
+              mkdir -p "assets/$d"
+              cp -r "$src"/. "assets/$d/"
+              echo "copied $d from $src: $(find assets/$d -type f | wc -l) files"
+            else
+              echo "no $d folder in zip"
+            fi
+          done
+          ls assets
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet && echo "nothing to commit" || git commit -m "Add voice and voice2 assets from zip"
+          git push
