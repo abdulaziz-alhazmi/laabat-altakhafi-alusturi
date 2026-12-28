@@ -1,0 +1,44 @@
+name: Publish part 5
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish part 5 and voice5 assets
+        run: |
+          set -euxo pipefail
+          test -f l-b-ltkhfy-l-stwry.html
+          test -f stealth-voice5.zip
+          cp index.html index-before-part5-backup.html
+          mv l-b-ltkhfy-l-stwry.html index.html
+          rm -rf unpack-part5
+          mkdir -p unpack-part5 assets
+          unzip -o stealth-voice5.zip -d unpack-part5
+          find unpack-part5 -maxdepth 4 -type d | sort
+          if [ -d unpack-part5/assets/voice5 ]; then
+            rm -rf assets/voice5
+            cp -a unpack-part5/assets/voice5 assets/
+          elif [ -d unpack-part5/voice5 ]; then
+            rm -rf assets/voice5
+            cp -a unpack-part5/voice5 assets/
+          elif [ -d unpack-part5/assets ]; then
+            cp -a unpack-part5/assets/. assets/
+          else
+            echo "voice5 folder not found in zip"
+            find unpack-part5 -maxdepth 4 | sort
+            exit 1
+          fi
+          test ! -d assets/assets
+          test -f assets/voice5/t001.mp3
+          test -f assets/voice5/t100.mp3
+          ls assets/voice5 | wc -l
+          rm -rf unpack-part5 stealth-voice5.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish part 5 with voice5 assets"
+          git push
