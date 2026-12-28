@@ -15,21 +15,23 @@ jobs:
           test -f stealth-assets4.zip
           cp index.html index-before-part4-backup.html
           mv l-b-ltkhfy-l-stwry.html index.html
-          mkdir -p assets
-          unzip -o stealth-assets4.zip -d assets
-          rm stealth-assets4.zip
+          mkdir -p assets unpack-part4
+          unzip -o stealth-assets4.zip -d unpack-part4
+          if [ -d unpack-part4/assets ]; then cp -a unpack-part4/assets/. assets/; else cp -a unpack-part4/. assets/; fi
+          rm -rf unpack-part4 stealth-assets4.zip
           python3 - <<'PY'
           import os, re, sys, urllib.parse
           html = open('index.html', encoding='utf-8', errors='ignore').read()
           refs = sorted(set(re.findall(r'assets/[^"\'<>\s)]+', html)))
           names = set()
           for root, dirs, files in os.walk('assets'):
-              for f in files:
-                  names.add(f)
+              names.update(dirs)
+              names.update(files)
           missing = []
           for r in refs:
-              base = urllib.parse.unquote(r.split('/')[-1].split('?')[0].split('#')[0])
-              if base and base not in names:
+              clean = urllib.parse.unquote(r.split('?')[0].split('#')[0]).rstrip('/')
+              base = clean.split('/')[-1]
+              if base and base not in names and not os.path.exists(clean):
                   missing.append(r)
           print('index bytes', os.path.getsize('index.html'))
           print('asset files', sum(len(files) for _, _, files in os.walk('assets')))
