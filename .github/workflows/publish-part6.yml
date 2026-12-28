@@ -1,0 +1,50 @@
+name: Publish part6
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish part6 and voice6
+        run: |
+          set -e
+          ls -la
+          test -f l-b-ltkhfy-l-stwry.html
+          test -f stealth-voice6.zip
+          cp index.html index-before-part6-backup.html
+          mv l-b-ltkhfy-l-stwry.html index.html
+          rm -rf /tmp/voice6-unpack assets/voice6 assets/assets
+          mkdir -p /tmp/voice6-unpack assets
+          unzip -o stealth-voice6.zip -d /tmp/voice6-unpack
+          echo '--- unpacked tree ---'
+          find /tmp/voice6-unpack -maxdepth 4 | sort | head -n 200
+          if [ -d /tmp/voice6-unpack/assets/voice6 ]; then
+            cp -r /tmp/voice6-unpack/assets/voice6 assets/voice6
+          elif [ -d /tmp/voice6-unpack/voice6 ]; then
+            cp -r /tmp/voice6-unpack/voice6 assets/voice6
+          elif [ -d /tmp/voice6-unpack/assets ]; then
+            mkdir -p assets/voice6
+            cp -r /tmp/voice6-unpack/assets/. assets/voice6/
+          else
+            mkdir -p assets/voice6
+            cp -r /tmp/voice6-unpack/. assets/voice6/
+          fi
+          rm -rf assets/assets assets/voice6/assets
+          rm -f stealth-voice6.zip
+          echo '--- assets/voice6 ---'
+          ls assets/voice6 | sort | head -n 20
+          ls assets/voice6 | sort | tail -n 20
+          echo "mp3 count: $(find assets/voice6 -maxdepth 1 -name '*.mp3' | wc -l)"
+          find assets/voice6 -maxdepth 1 -name '*.mp3' | sort | head -n 1
+          find assets/voice6 -maxdepth 1 -name '*.mp3' | sort | tail -n 1
+          test "$(find assets/voice6 -maxdepth 1 -name '*.mp3' | wc -l)" -gt 0
+          grep -o '501' index.html | head -n 1
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'Publish part6 with voice6 assets, backup previous index'
+          git push
