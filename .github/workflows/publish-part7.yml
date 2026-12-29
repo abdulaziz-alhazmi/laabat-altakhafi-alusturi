@@ -1,0 +1,28 @@
+name: Publish part7
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backup, replace index, unpack voice7
+        run: |
+          set -e
+          test -f l-b-ltkhfy-l-stwry.html
+          test -f stealth-voice7.zip
+          grep -q "601" l-b-ltkhfy-l-stwry.html
+          cp index.html index-before-part7-backup.html
+          cp l-b-ltkhfy-l-stwry.html index.html
+          mkdir -p assets/voice7
+          unzip -o stealth-voice7.zip -d assets/voice7
+          find assets/voice7 -type f | sort | head -20
+          ls assets/voice7 | wc -l
+          rm -f stealth-voice7.zip l-b-ltkhfy-l-stwry.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish part7: chapter 601 + voice7"
+          git push
